@@ -9,7 +9,7 @@ import { DEFAULT_PAGE, DEFAULT_ITEMS_PER_PAGE } from '~/utils/constants'
 
 const INVALID_UPDATE_FIELDS = ['_id', 'createdAt']
 
-const createNew = async (reqBody) => {
+const createNew = async (userId, reqBody) => {
   try {
     // Xử lý logic tùy đặc thù của dự án
     const newBoard = {
@@ -18,7 +18,7 @@ const createNew = async (reqBody) => {
     }
 
     // Gọi tới tầng Model để lưu trữ newBoard
-    const createdBoard = await boardModel.createNew(newBoard)
+    const createdBoard = await boardModel.createNew(userId, newBoard)
 
     // Lấy bản ghi board sau khi gọi tùy mục đích dự án có cần bước này hay ko
     const getNewBoard = await boardModel.findOneById(createdBoard.insertedId)
@@ -30,9 +30,9 @@ const createNew = async (reqBody) => {
   }
 }
 
-const getDetails = async (boardId) => {
+const getDetails = async (userId, boardId) => {
   try {
-    const board = await boardModel.getDetails(boardId)
+    const board = await boardModel.getDetails(userId, boardId)
     if (!board) {
       throw new ApiError(StatusCodes.NOT_FOUND, 'Board not found!')
     }
