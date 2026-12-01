@@ -5,6 +5,7 @@ import { GET_DB } from '~/config/mongodb'
 import { BOARD_TYPES } from '~/utils/constants'
 import { columnModel } from './columnModel'
 import { cardModel } from './cardModel'
+import { userModel } from './userModel'
 import { pagingSkipValue } from '~/utils/algorithms'
 
 // Define Collection (Name $ Schema)
@@ -77,18 +78,41 @@ const getDetails = async (userId, boardId) => {
     ]
     const result = await GET_DB().collection(BOARD_COLLECTION_NAME).aggregate([
       { $match: { $and: queryConditions } },
-      { $lookup: {
-        from: columnModel.COLUMN_COLLECTION_NAME,
-        localField: '_id', // trường này là trường key chính
-        foreignField: 'boardId', // trường này là khóa phụ. Nó sẽ tìm boardId nào có cùng khóa chính
-        as: 'columns' // Đặt tên key cho mảng tìm được
-      } },
-      { $lookup: {
-        from: cardModel.CARD_COLLECTION_NAME,
-        localField: '_id',
-        foreignField: 'boardId',
-        as: 'cards'
-      } }
+      { $lookup:
+        {
+          from: columnModel.COLUMN_COLLECTION_NAME,
+          localField: '_id', // trường này là trường key chính
+          foreignField: 'boardId', // trường này là khóa phụ. Nó sẽ tìm boardId nào có cùng khóa chính
+          as: 'columns' // Đặt tên key cho mảng tìm được
+        }
+      },
+      { $lookup:
+        {
+          from: cardModel.CARD_COLLECTION_NAME,
+          localField: '_id',
+          foreignField: 'boardId',
+          as: 'cards'
+        }
+      },
+      { $lookup:
+        {
+          from: userModel.USER_COLLECTION_NAME,
+          localField: 'ownerIds',
+          foreignField: '_id',
+          as: 'owners',
+          // pipeline giúp lọc bỏ các trường nhạy cảm như password, _destroy khỏi mảng owners
+          pipeline: [{ $project: { password: 0, verifyToken: 0 } }]
+        }
+      },
+      { $lookup:
+        {
+          from: userModel.USER_COLLECTION_NAME,
+          localField: 'memberIds',
+          foreignField: '_id',
+          as: 'members',
+          pipeline: [{ $project: { password: 0, verifyToken: 0 } }]
+        }
+      }
     ]).toArray()
     return result[0] || null
   } catch (error) { throw new Error(error) }
