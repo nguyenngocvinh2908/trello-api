@@ -16,10 +16,8 @@ const update = async (req, res, next) => {
     const cardId = req.params.id
     // File ảnh bìa (nếu client gửi FormData với field 'cardCover')
     const cardCoverFile = req.file
-    // Thông tin user đang đăng nhập lấy từ token (dùng để gắn userId, userEmail vào comment)
-    const userInfo = req.jwtDecoded
 
-    const updatedCard = await cardService.update(cardId, req.body, cardCoverFile, userInfo)
+    const updatedCard = await cardService.update(cardId, req.body, cardCoverFile)
 
     res.status(StatusCodes.OK).json(updatedCard)
   } catch (error) {
