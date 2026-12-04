@@ -3,6 +3,7 @@ import { boardRoutes } from './boardRoutes'
 import { columnRoutes } from './columnRoutes'
 import { cardRoutes } from './cardRoutes'
 import { userRoutes } from './userRoutes'
+import { commentRoutes } from './commentRoutes'
 
 const Router = express.Router()
 
@@ -17,5 +18,8 @@ Router.use('/cards', cardRoutes)
 
 // User APIs
 Router.use('/users', userRoutes)
+
+// Comment APIs
+Router.use('/comments', commentRoutes)
 
 export const APIs_V1 = Router
