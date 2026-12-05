@@ -4,6 +4,7 @@ import { columnRoutes } from './columnRoutes'
 import { cardRoutes } from './cardRoutes'
 import { userRoutes } from './userRoutes'
 import { commentRoutes } from './commentRoutes'
+import { invitationRoutes } from './invitationRoutes'
 
 const Router = express.Router()
 
@@ -21,5 +22,8 @@ Router.use('/users', userRoutes)
 
 // Comment APIs
 Router.use('/comments', commentRoutes)
+
+// Invitation APIs
+Router.use('/invitations', invitationRoutes)
 
 export const APIs_V1 = Router
