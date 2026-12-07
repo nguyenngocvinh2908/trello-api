@@ -1,6 +1,8 @@
 import Joi from 'joi'
 import { ObjectId } from 'mongodb'
 import { GET_DB } from '~/config/mongodb'
+import { userModel } from '~/models/userModel'
+import { boardModel } from '~/models/boardModel'
 import { OBJECT_ID_RULE, OBJECT_ID_RULE_MESSAGE } from '~/utils/validators'
 import { INVITATION_TYPES, BOARD_INVITATION_STATUS } from '~/utils/constants'
 
@@ -20,9 +22,6 @@ const INVITATION_COLLECTION_SCHEMA = Joi.object({
   updatedAt: Joi.date().timestamp('javascript').default(null),
   _destroy: Joi.boolean().default(false)
 })
-
-// Các trường không cho phép cập nhật sau khi tạo
-const INVALID_UPDATE_FIELDS = ['_id', 'inviterId', 'inviteeId', 'type', 'createdAt']
 
 const validateBeforeCreate = async (data) => {
   return await INVITATION_COLLECTION_SCHEMA.validateAsync(data, { abortEarly: false })
@@ -63,10 +62,81 @@ const findOneById = async (invitationId) => {
   }
 }
 
+// Lấy toàn bộ lời mời của một user kèm thông tin inviter, invitee và board
+const findByUser = async (userId) => {
+  try {
+    const queryCondition = [
+      { inviteeId: new ObjectId(userId) },
+      { _destroy: false }
+    ]
+
+    const results = await GET_DB().collection(INVITATION_COLLECTION_NAME).aggregate([
+      { $match: { $and: queryCondition } },
+      { $sort: { createdAt: -1 } }, // Lời mời mới nhất lên đầu
+      {
+        $lookup: {
+          from: userModel.USER_COLLECTION_NAME,
+          localField: 'inviterId',
+          foreignField: '_id',
+          as: 'inviter',
+          pipeline: [{ $project: { password: 0, verifyToken: 0 } }]
+        }
+      },
+      {
+        $lookup: {
+          from: userModel.USER_COLLECTION_NAME,
+          localField: 'inviteeId',
+          foreignField: '_id',
+          as: 'invitee',
+          pipeline: [{ $project: { password: 0, verifyToken: 0 } }]
+        }
+      },
+      {
+        $lookup: {
+          from: boardModel.BOARD_COLLECTION_NAME,
+          localField: 'boardInvitation.boardId',
+          foreignField: '_id',
+          as: 'board'
+        }
+      },
+      // Bung mảng 1 phần tử thành object trực tiếp
+      { $unwind: { path: '$inviter', preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: '$invitee', preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: '$board', preserveNullAndEmptyArrays: true } }
+    ]).toArray()
+
+    return results
+  } catch (error) {
+    throw new Error(error)
+  }
+}
+
+// Cập nhật trạng thái lời mời
+const update = async (invitationId, updateData) => {
+  try {
+
+    if (updateData.boardInvitation) {
+      updateData.boardInvitation = {
+        ...updateData.boardInvitation,
+        boardId: new ObjectId(updateData.boardInvitation.boardId)
+      }
+    }
+
+    return await GET_DB().collection(INVITATION_COLLECTION_NAME).findOneAndUpdate(
+      { _id: new ObjectId(invitationId) },
+      { $set: updateData },
+      { returnDocument: 'after' }
+    )
+  } catch (error) {
+    throw new Error(error)
+  }
+}
+
 export const invitationModel = {
   INVITATION_COLLECTION_NAME,
   INVITATION_COLLECTION_SCHEMA,
-  INVALID_UPDATE_FIELDS,
   createNewBoardInvitation,
-  findOneById
+  findOneById,
+  findByUser,
+  update
 }

@@ -6,8 +6,8 @@ export const WHITELIST_DOMAINS = [
 ]
 
 export const BOARD_TYPES = {
-  PUBLIC: 'public',
-  PRIVATE: 'private'
+  PUBLIC: 'PUBLIC',
+  PRIVATE: 'PRIVATE'
 }
 
 export const WEBSITE_DOMAIN = (env.BUILD_MODE === 'production')
