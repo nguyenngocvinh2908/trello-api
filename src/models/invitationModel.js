@@ -18,6 +18,9 @@ const INVITATION_COLLECTION_SCHEMA = Joi.object({
     status: Joi.string().required().valid(...Object.values(BOARD_INVITATION_STATUS)).default(BOARD_INVITATION_STATUS.PENDING)
   }).optional(),
 
+  // Trạng thái đã bấm chuông xem thông báo hay chưa
+  isRead: Joi.boolean().default(false),
+
   createdAt: Joi.date().timestamp('javascript').default(Date.now),
   updatedAt: Joi.date().timestamp('javascript').default(null),
   _destroy: Joi.boolean().default(false)
@@ -132,11 +135,24 @@ const update = async (invitationId, updateData) => {
   }
 }
 
+// Đánh dấu toàn bộ thông báo chưa đọc của một user thành đã đọc
+const markAllAsReadByUser = async (userId) => {
+  try {
+    return await GET_DB().collection(INVITATION_COLLECTION_NAME).updateMany(
+      { inviteeId: new ObjectId(userId), isRead: false, _destroy: false },
+      { $set: { isRead: true, updatedAt: Date.now() } }
+    )
+  } catch (error) {
+    throw new Error(error)
+  }
+}
+
 export const invitationModel = {
   INVITATION_COLLECTION_NAME,
   INVITATION_COLLECTION_SCHEMA,
   createNewBoardInvitation,
   findOneById,
   findByUser,
-  update
+  update,
+  markAllAsReadByUser
 }
