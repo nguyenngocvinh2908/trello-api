@@ -15,4 +15,7 @@ Router.route('/board')
 Router.route('/board/:invitationId')
   .patch(authMiddleware.isAuthorized, invitationValidation.updateBoardInvitation, invitationController.updateBoardInvitation)
 
+Router.route('/mark-as-read')
+  .patch(authMiddleware.isAuthorized, invitationController.markAllAsRead)
+
 export const invitationRoutes = Router

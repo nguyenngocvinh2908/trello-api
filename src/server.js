@@ -8,6 +8,10 @@ import { CONNECT_DB, CLOSE_DB } from '~/config/mongodb'
 import { APIs_V1 } from '~/routes/v1'
 import { errorHandlingMiddleware } from '~/middlewares/errorHandlingMiddleware'
 import cookieParser from 'cookie-parser'
+// Xử lý socket.io
+import http from 'http'
+import { Server } from 'socket.io'
+import { inviteUserToBoardSocket } from '~/sockets/inviteUserToBoardSocket'
 
 const START_SERVER = () => {
   const app = express()
@@ -31,9 +35,27 @@ const START_SERVER = () => {
   // Middleware xử lý lỗi tập trung
   app.use(errorHandlingMiddleware)
 
-  app.listen(env.APP_PORT, env.APP_HOST, () => {
-    console.log(`3. Hi ${env.AUTHOR}, Back-end Server is running successfully at Host: ${env.APP_HOST} and Port: ${env.APP_PORT}`)
+  // Tạo server HTTP bọc Express app để dùng chung cổng với Socket.io
+  const server = http.createServer(app)
+
+  // Khởi tạo Socket.io với cấu hình CORS đồng bộ với Express
+  const io = new Server(server, { cors: corsOptions })
+
+  io.on('connection', (socket) => {
+    // Kích hoạt các sự kiện liên quan đến mời thành viên vào Board
+    inviteUserToBoardSocket(socket)
   })
+
+  // Fix: Dùng server.listen thay cho app.listen ở cả Production và Local Dev
+  if (env.BUILD_MODE === 'production') {
+    server.listen(process.env.PORT, () => {
+      console.log(`Production: Back-end Server is running successfully at Port: ${process.env.PORT}`)
+    })
+  } else {
+    server.listen(env.LOCAL_DEV_APP_PORT, env.LOCAL_DEV_APP_HOST, () => {
+      console.log(`Local DEV: Back-end Server is running successfully at Host: ${env.LOCAL_DEV_APP_HOST} and Port: ${env.LOCAL_DEV_APP_PORT}`)
+    })
+  }
 
   // Khi nhận được tín hiệu thoát (exit signal) từ hệ thống, sẽ gọi hàm async-exit-hook để thực hiện các công việc dọn dẹp trước khi thoát khỏi ứng dụng.
   exitHook(() => {

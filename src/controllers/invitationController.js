@@ -37,8 +37,19 @@ const updateBoardInvitation = async (req, res, next) => {
   }
 }
 
+const markAllAsRead = async (req, res, next) => {
+  try {
+    const userId = req.jwtDecoded._id
+    const result = await invitationService.markAllAsRead(userId)
+    res.status(StatusCodes.OK).json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const invitationController = {
   createNewBoardInvitation,
   getInvitations,
-  updateBoardInvitation
+  updateBoardInvitation,
+  markAllAsRead
 }

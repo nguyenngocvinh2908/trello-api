@@ -86,6 +86,7 @@ const updateBoardInvitation = async (userId, invitationId, status) => {
         ...getInvitation.boardInvitation,
         status
       },
+      isRead: true,
       updatedAt: Date.now()
     }
 
@@ -107,8 +108,19 @@ const updateBoardInvitation = async (userId, invitationId, status) => {
   }
 }
 
+// Đánh dấu toàn bộ thông báo của user là đã xem
+const markAllAsRead = async (userId) => {
+  try {
+    await invitationModel.markAllAsReadByUser(userId)
+    return { acknowledged: true }
+  } catch (error) {
+    throw error
+  }
+}
+
 export const invitationService = {
   createNewBoardInvitation,
   getInvitations,
-  updateBoardInvitation
+  updateBoardInvitation,
+  markAllAsRead
 }
