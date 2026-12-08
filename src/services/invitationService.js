@@ -28,7 +28,11 @@ const createNewBoardInvitation = async (reqBody, inviterId) => {
     const boardMemberIds = [...(board.ownerIds || []), ...(board.memberIds || [])].map((id) => id.toString())
     if (boardMemberIds.includes(invitee._id.toString())) throw new ApiError(StatusCodes.CONFLICT, 'User is already a member of this board!')
 
-    // 5. Chuẩn bị dữ liệu và lưu lời mời mới vào collection invitations
+    // 5. Kiểm tra lời mời phải từ owner (người sở hữu boad)
+    const boardOwnerIds = (board.ownerIds || []).map((id) => id.toString())
+    if (!boardOwnerIds.includes(inviterId)) throw new ApiError(StatusCodes.FORBIDDEN, 'Only board owners can invite new members!')
+
+    // 6. Chuẩn bị dữ liệu và lưu lời mời mới vào collection invitations
     const newInvitationData = {
       inviterId,
       inviteeId: invitee._id.toString(),
