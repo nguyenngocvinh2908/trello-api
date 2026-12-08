@@ -40,9 +40,10 @@ const update = async (cardId, reqBody, cardCoverFile) => {
       const uploadResult = await CloudinaryProvider.streamUpload(cardCoverFile.buffer, 'card-covers')
       updatedCard = await cardModel.update(cardId, { cover: uploadResult.secure_url })
     }
-    // } else if (updateData.incomingMemberInfo) {
-    // Trường hợp 3: Thêm (ADD) hoặc xóa (REMOVE) thành viên khỏi Card
-    //   updatedCard = await cardModel.updateMembers(cardId, updateData.incomingMemberInfo)
+    else if (updateData.incomingMemberInfo) {
+      // Trường hợp 3: Thêm (ADD) hoặc xóa (REMOVE) thành viên khỏi Card
+      updatedCard = await cardModel.updateMembers(cardId, updateData.incomingMemberInfo)
+    }
     else {
       // Trường hợp 4: Cập nhật các thông tin cơ bản (title, description...)
       updatedCard = await cardModel.update(cardId, updateData)
