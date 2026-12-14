@@ -48,9 +48,10 @@ const getBoards = async (req, res, next) => {
   try {
     const userId = req.jwtDecoded._id
     // Page and itemsPerPage được truyền vào trong query url từ phía FE lên BE sẽ lấy thông qua req.query
-    const { page, itemsPerPage } = req.query
+    const { page, itemsPerPage, q } = req.query
+    const queryFilters = q
 
-    const result = await boardService.getBoards(userId, page, itemsPerPage)
+    const result = await boardService.getBoards(userId, page, itemsPerPage, queryFilters)
     res.status(StatusCodes.OK).json(result)
   } catch (error) {
     next(error)
